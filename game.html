@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Makar Sankranti Memory Game</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #FF6B35 0%, #F7931E 25%, #FDB827 50%, #C4D600 75%, #00A79D 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            overflow-x: hidden;
+        }
+
+        .game-header {
+            text-align: center;
+            margin-bottom: 20px;
+            color: white;
+        }
+
+        .game-title {
+            font-size: clamp(1.8rem, 4vw, 2.8rem);
+            text-shadow: 3px 3px 6px rgba(0,0,0,0.3);
+            margin-bottom: 15px;
+        }
+
+        .game-info {
+            display: flex;
+            gap: 30px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-bottom: 10px;
+        }
+
+        .info-box {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 15px 25px;
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: #FF6B35;
+        }
+
+        .kite-display {
+            font-size: 2rem;
+        }
+
+        .game-board {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            max-width: 500px;
+            width: 100%;
+            margin: 0 auto;
+            padding: 20px;
+            background: rgba(255, 255, 255, 0.9);
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+
+        .card {
+            aspect-ratio: 1;
+            background: linear-gradient(135deg, #FFD54F, #FDB827);
+            border: 3px solid #FF6B35;
+            border-radius: 10px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: clamp(2rem, 3vw, 3rem);
+            transition: all 0.3s ease;
+            position: relative;
+            transform-style: preserve-3d;
+        }
+
+        .card:hover {
+            transform: scale(1.05);
+        }
+
+        .card.flipped {
+            background: white;
+            border-color: #00A79D;
+        }
+
+        .card.matched {
+            background: linear-gradient(135deg, #C4D600, #00A79D);
+            border-color: #00A79D;
+            cursor: default;
+            animation: matchPulse 0.5s ease;
+        }
+
+        .card .back {
+            display: block;
+        }
+
+        .card .front {
+            display: none;
+        }
+
+        .card.flipped .back {
+            display: none;
+        }
+
+        .card.flipped .front {
+            display: block;
+        }
+
+        @keyframes matchPulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+
+        .controls {
+            display: flex;
+            gap: 15px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .btn {
+            background: linear-gradient(45deg, #FF1744, #F50057);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            font-size: 1.1rem;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+            transition: all 0.3s ease;
+            font-weight: bold;
+        }
+
+        .btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.4);
+        }
+
+        .btn:active {
+            transform: scale(0.95);
+        }
+
+        .back-btn {
+            background: linear-gradient(45deg, #C4D600, #00A79D);
+        }
+
+        /* Victory Screen */
+        .victory-screen {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .victory-screen.active {
+            display: flex;
+        }
+
+        .victory-content {
+            background: linear-gradient(135deg, #FF6B35, #F7931E);
+            padding: 50px;
+            border-radius: 30px;
+            text-align: center;
+            color: white;
+            max-width: 90%;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+            animation: victoryBounce 0.6s ease;
+        }
+
+        @keyframes victoryBounce {
+            0% { transform: scale(0); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+
+        .victory-content h2 {
+            font-size: clamp(2rem, 5vw, 3.5rem);
+            margin-bottom: 20px;
+            text-shadow: 3px 3px 6px rgba(0,0,0,0.3);
+        }
+
+        .victory-content p {
+            font-size: clamp(1.2rem, 3vw, 1.8rem);
+            margin-bottom: 30px;
+            line-height: 1.6;
+        }
+
+        .victory-kites {
+            font-size: 4rem;
+            margin: 20px 0;
+        }
+
+        /* Celebration Effects */
+        .particle {
+            position: fixed;
+            pointer-events: none;
+            z-index: 9999;
+        }
+
+        .balloon {
+            width: 40px;
+            height: 50px;
+            border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+            animation: floatUp 3s ease-out forwards;
+        }
+
+        .confetti {
+            width: 10px;
+            height: 10px;
+            animation: confettiFall 3s ease-out forwards;
+        }
+
+        .firework {
+            width: 5px;
+            height: 5px;
+            border-radius: 50%;
+            animation: explode 1s ease-out forwards;
+        }
+
+        @keyframes floatUp {
+            to {
+                transform: translateY(-100vh) rotate(360deg);
+                opacity: 0;
+            }
+        }
+
+        @keyframes confettiFall {
+            to {
+                transform: translateY(100vh) rotate(720deg);
+                opacity: 0;
+            }
+        }
+
+        @keyframes explode {
+            0% {
+                transform: scale(1);
+                opacity: 1;
+            }
+            100% {
+                transform: scale(30) translate(var(--tx), var(--ty));
+                opacity: 0;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .game-board {
+                gap: 8px;
+                padding: 15px;
+            }
+
+            .card {
+                font-size: 2rem;
+            }
+
+            .victory-content {
+                padding: 30px 20px;
+            }
+        }
+
+        @media (max-width: 500px) {
+            .game-board {
+                gap: 5px;
+                padding: 10px;
+            }
+
+            .card {
+                font-size: 1.5rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-header">
+        <h1 class="game-title">🪁 Makar Sankranti Memory Challenge 🪁</h1>
+        <div class="game-info">
+            <div class="info-box">
+                Moves: <span id="moves">0</span>
+            </div>
+            <div class="info-box">
+                <span class="kite-display" id="kites">🪁 × 0</span>
+            </div>
+            <div class="info-box">
+                Wins: <span id="wins">0</span>/2
+            </div>
+        </div>
+        <p style="color: white; font-size: 1.1rem; margin-top: 10px;">🎯 Match all pairs to collect a kite! Win 2 games to become the Festive Champion!</p>
+    </div>
+
+    <div class="game-board" id="gameBoard"></div>
+
+    <div class="controls">
+        <button class="btn" onclick="resetGame()">🔄 New Game</button>
+        <a href="index.html" class="btn back-btn" style="text-decoration: none;">🏠 Back to Home</a>
+    </div>
+
+    <div class="victory-screen" id="victoryScreen">
+        <div class="victory-content">
+            <h2>🎊 CONGRATULATIONS! 🎊</h2>
+            <div class="victory-kites">🪁 🪁</div>
+            <p id="victoryMessage"></p>
+            <button class="btn" onclick="playAgain()" style="margin-top: 20px;">Play Again</button>
+        </div>
+    </div>
+
+    <script>
+        const symbols = ['🪁', '☀️', '🌾', '🍬', '🥜', '✨', '🎉', '🎈'];
+        let cards = [];
+        let flippedCards = [];
+        let matchedPairs = 0;
+        let moves = 0;
+        let kites = 0;
+        let wins = 0;
+        let canFlip = true;
+
+        function initGame() {
+            const gameBoard = document.getElementById('gameBoard');
+            gameBoard.innerHTML = '';
+            
+            // Create pairs for 4x4 grid (8 pairs)
+            const selectedSymbols = symbols.slice(0, 8);
+            const cardSymbols = [...selectedSymbols, ...selectedSymbols]; // 16 cards total
+            
+            // Shuffle
+            cards = cardSymbols.sort(() => Math.random() - 0.5);
+            
+            // Create cards
+            cards.forEach((symbol, index) => {
+                const card = document.createElement('div');
+                card.className = 'card';
+                card.dataset.symbol = symbol;
+                card.dataset.index = index;
+                card.innerHTML = `
+                    <span class="back">🎴</span>
+                    <span class="front">${symbol}</span>
+                `;
+                card.onclick = () => flipCard(card);
+                gameBoard.appendChild(card);
+            });
+            
+            flippedCards = [];
+            matchedPairs = 0;
+            moves = 0;
+            canFlip = true;
+            updateDisplay();
+        }
+
+        function flipCard(card) {
+            if (!canFlip || card.classList.contains('flipped') || card.classList.contains('matched')) {
+                return;
+            }
+
+            card.classList.add('flipped');
+            flippedCards.push(card);
+
+            if (flippedCards.length === 2) {
+                canFlip = false;
+                moves++;
+                updateDisplay();
+                checkMatch();
+            }
+        }
+
+        function checkMatch() {
+            const [card1, card2] = flippedCards;
+            const symbol1 = card1.dataset.symbol;
+            const symbol2 = card2.dataset.symbol;
+
+            setTimeout(() => {
+                if (symbol1 === symbol2) {
+                    card1.classList.add('matched');
+                    card2.classList.add('matched');
+                    matchedPairs++;
+                    
+                    if (matchedPairs === 8) { // All pairs matched (8 pairs in 4x4)
+                        setTimeout(() => {
+                            gameWon();
+                        }, 500);
+                    }
+                } else {
+                    card1.classList.remove('flipped');
+                    card2.classList.remove('flipped');
+                }
+                
+                flippedCards = [];
+                canFlip = true;
+            }, 800);
+        }
+
+        function gameWon() {
+            kites++;
+            wins++;
+            updateDisplay();
+            
+            if (wins >= 2) {
+                showVictoryScreen();
+                celebrate();
+            } else {
+                setTimeout(() => {
+                    alert(`🎉 Congratulations! You collected a kite! 🪁\n\nKites: ${kites}/2\nWin one more game to become the Festive Champion!`);
+                    resetGame();
+                }, 300);
+            }
+        }
+
+        function showVictoryScreen() {
+            const victoryScreen = document.getElementById('victoryScreen');
+            const victoryMessage = document.getElementById('victoryMessage');
+            
+            victoryMessage.innerHTML = `
+                🏆 YOU ARE THE TRUE FESTIVE CHAMPION! 🏆<br><br>
+                You've collected both kites and proven your memory mastery!<br>
+                Your total moves: ${moves}<br><br>
+                May your life soar high like a kite in the sky!<br>
+                Happy Makar Sankranti! 🎊
+            `;
+            
+            victoryScreen.classList.add('active');
+        }
+
+        function closeVictory() {
+            document.getElementById('victoryScreen').classList.remove('active');
+        }
+
+        function playAgain() {
+            // Reset everything including kites and wins
+            kites = 0;
+            wins = 0;
+            closeVictory();
+            resetGame();
+        }
+
+        function celebrate() {
+            createBalloons();
+            createConfetti();
+            createFireworks();
+        }
+
+        function createBalloons() {
+            const colors = ['#FF6B35', '#F7931E', '#FDB827', '#C4D600', '#00A79D', '#FF1744', '#F50057'];
+            
+            for (let i = 0; i < 20; i++) {
+                setTimeout(() => {
+                    const balloon = document.createElement('div');
+                    balloon.className = 'particle balloon';
+                    balloon.style.left = Math.random() * 100 + '%';
+                    balloon.style.bottom = '-60px';
+                    balloon.style.background = colors[Math.floor(Math.random() * colors.length)];
+                    balloon.style.animationDelay = Math.random() * 0.5 + 's';
+                    document.body.appendChild(balloon);
+                    
+                    setTimeout(() => balloon.remove(), 3000);
+                }, i * 80);
+            }
+        }
+
+        function createConfetti() {
+            const colors = ['#FF6B35', '#F7931E', '#FDB827', '#C4D600', '#00A79D', '#FF1744', '#F50057', '#9C27B0'];
+            
+            for (let i = 0; i < 150; i++) {
+                setTimeout(() => {
+                    const confetti = document.createElement('div');
+                    confetti.className = 'particle confetti';
+                    confetti.style.left = Math.random() * 100 + '%';
+                    confetti.style.top = '-10px';
+                    confetti.style.background = colors[Math.floor(Math.random() * colors.length)];
+                    confetti.style.animationDelay = Math.random() * 0.3 + 's';
+                    confetti.style.animationDuration = (Math.random() * 2 + 2) + 's';
+                    document.body.appendChild(confetti);
+                    
+                    setTimeout(() => confetti.remove(), 3500);
+                }, i * 15);
+            }
+        }
+
+        function createFireworks() {
+            const colors = ['#FF6B35', '#F7931E', '#FDB827', '#C4D600', '#00A79D', '#FF1744'];
+            
+            for (let i = 0; i < 8; i++) {
+                setTimeout(() => {
+                    const x = Math.random() * window.innerWidth;
+                    const y = Math.random() * window.innerHeight * 0.6;
+                    
+                    for (let j = 0; j < 30; j++) {
+                        const firework = document.createElement('div');
+                        firework.className = 'particle firework';
+                        firework.style.left = x + 'px';
+                        firework.style.top = y + 'px';
+                        firework.style.background = colors[Math.floor(Math.random() * colors.length)];
+                        
+                        const angle = (Math.PI * 2 * j) / 30;
+                        const distance = Math.random() * 100 + 50;
+                        firework.style.setProperty('--tx', Math.cos(angle) * distance + 'px');
+                        firework.style.setProperty('--ty', Math.sin(angle) * distance + 'px');
+                        
+                        document.body.appendChild(firework);
+                        setTimeout(() => firework.remove(), 1000);
+                    }
+                }, i * 500);
+            }
+        }
+
+        function updateDisplay() {
+            document.getElementById('moves').textContent = moves;
+            document.getElementById('kites').innerHTML = `🪁 × ${kites}`;
+            document.getElementById('wins').textContent = wins;
+        }
+
+        function resetGame() {
+            // Only reset the game board, keep kites and wins count
+            initGame();
+        }
+
+        // Start game on load
+        initGame();
+    </script>
+</body>
+</html>
